@@ -19,9 +19,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 #who { width: fit-content; font-size: clamp(19px, 2.1vw, 34px); font-weight: 600; line-height: 1.2; }
 /* The stage is as tall as the number at its widest, so nothing under it moves when a greeting takes its place. */
 #stage { position: relative; height: var(--stage, 30vh); display: flex; align-items: center; pointer-events: none; } /* its letters' boxes reach over the text below */
-#num { position: relative; top: .0585em; font: 900 100px/.704 Anybody, "Arial Black", system-ui, sans-serif; font-stretch: var(--w, 100%); white-space: nowrap; font-size: var(--size, 100px); transition: opacity .35s; }
-#num i { font-style: normal; display: inline-block; text-align: center; width: var(--cell, .7em); }
-#num b { font-weight: inherit; display: inline-block; width: .3em; text-align: center; opacity: .55; }
+#num, .shard { position: relative; top: .0585em; font: 900 100px/.704 Anybody, "Arial Black", system-ui, sans-serif; font-stretch: var(--w, 100%); white-space: nowrap; font-size: var(--size, 100px); transition: opacity .35s; }
+#num i, .shard i { font-style: normal; display: inline-block; text-align: center; width: var(--cell, .7em); }
+#num b, .shard b { font-weight: inherit; display: inline-block; width: .3em; text-align: center; opacity: .55; }
 #hello { position: absolute; inset: 0; display: grid; align-content: center; justify-items: start; font-family: HelloLatin, Hello, Hanken, system-ui, "Noto Sans", sans-serif; font-weight: 800; line-height: 1.16; letter-spacing: -.01em; text-wrap: balance; word-break: keep-all; overflow-wrap: normal; opacity: 0; transition: opacity .35s; }
 /* scripts with marks above and below their letters */
 #hello:is(:lang(km), :lang(my), :lang(th), :lang(lo), :lang(si), :lang(hi), :lang(ne), :lang(bn)) { line-height: 1.42; letter-spacing: 0; }
@@ -59,6 +59,7 @@ noscript { position: fixed; inset: auto 0 40%; text-align: center; font: 600 20p
 @media (max-width: 700px) {
   #tools { justify-content: flex-start; } #tv { display: none; }
   main { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding-top: 14px; }
+  #who { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .broken #who, #who:has(.w[style*=translate]) { overflow: visible; }
   #text { order: 1; min-height: 0; } #globe { order: 2; flex: 1 1 0; } #friends { order: 3; }
   #towns { font-size: 15px; } #mine { margin-top: 4px; }
   #friends ul { display: flex; flex-wrap: wrap; gap: 0 18px; }
@@ -81,3 +82,31 @@ noscript { position: fixed; inset: auto 0 40%; text-align: center; font: 600 20p
 #all li { break-inside: avoid; padding: 8px 0; border-top: 1px solid #ffffff2e; }
 #all li b { font-size: 18px; } #all em { font-style: normal; font-size: 14px; color: var(--bg); } #all li p { color: #ffffffd9; overflow-wrap: anywhere; }
 #credit { margin-top: 20px; font-size: 14px; color: #ffffffb8; } #credit a { color: inherit; }
+/* ---- by hand */
+#app { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.at { cursor: pointer; } #towns .at:hover, #friends .at:hover, #all .at:hover { text-decoration: underline; text-underline-offset: .2em; }
+.quiet .at { cursor: none; }
+#tip { position: absolute; z-index: 3; left: 50%; top: calc(50% + 16px); width: min(270px, 78vw); transform: translateX(-50%); padding: 12px 14px 13px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.4; box-shadow: 0 6px 24px #1c103059; }
+#tip::before { content: ""; position: absolute; left: 50%; top: -7px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--ink); }
+#tip > b { font-size: 18px; } #tip > span { color: #ffffffc4; } #tip p { margin: 2px 0; } #tip p b { font-variant-numeric: tabular-nums; }
+#tip div { display: flex; gap: 8px; margin-top: 10px; } #tip div button { background: #fff; color: var(--ink); font-size: 14px; padding: 9px 11px; } #tip div button:hover { background: var(--bg); }
+#tip .x { position: absolute; right: 4px; top: 4px; background: none; padding: 8px 11px; font-size: 20px; }
+#label { position: fixed; z-index: 4; left: 0; top: 0; pointer-events: none; max-width: 320px; padding: 6px 10px; border-radius: 8px; background: var(--ink); color: #fff; font: 500 14px/1.35 Hanken, system-ui, "Noto Sans", sans-serif; }
+#spin, #center { position: absolute; z-index: 1; right: 0; bottom: 0; padding: 9px 13px; } #center { right: auto; left: 0; } .quiet :is(#spin, #center) { visibility: hidden; }
+#tip .you { font-size: 14px; color: var(--bg); } #tip .hi { margin-top: 6px; color: var(--bg); } #tip .hi span { color: #ffffffc4; font-size: 14px; }
+#ask { position: absolute; z-index: 3; left: 50%; bottom: 0; width: min(280px, 80vw); transform: translateX(-50%); padding: 14px 16px 16px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 16px; box-shadow: 0 6px 24px #1c103059; }
+#ask > b { font-size: 26px; line-height: 1.15; } #ask > span { color: #ffffffc4; } #ask p { color: var(--bg); } #ask div { display: flex; gap: 8px; margin-top: 12px; } #ask div button { flex: 1; background: #fff; color: var(--ink); font-size: 20px; font-weight: 750; padding: 12px; } #ask div button:hover { background: var(--bg); }
+.x { position: absolute; right: 4px; top: 4px; background: none; padding: 8px 11px; font-size: 20px; } #tip[hidden], #ask[hidden], #label[hidden], #hint[hidden], #spin[hidden], #center[hidden], #fun[hidden] { display: none; }
+.writing #num, .writing #hello { opacity: 0; } #num i, #num b, .shard b { will-change: transform; }
+#hint { margin-bottom: 6px; font-size: 16px; } #hint button { padding: 7px 10px; font-size: 14px; margin-left: 6px; } .asking #bars { cursor: crosshair; outline: 2px dashed var(--ink); outline-offset: 4px; } #hint:not([hidden]) ~ #ends { opacity: 1; } footer:has(#hint:not([hidden])) #stat { display: none; }
+#leave { position: fixed; z-index: 5; right: 18px; top: 18px; font-size: 26px; padding: 8px 14px 11px; visibility: hidden; } .quiet.seen ~ #leave { visibility: visible; } .quiet.seen { cursor: auto; }
+#party { width: min(560px, 100vw - 24px); max-height: min(88vh, 860px); padding: 0 clamp(18px, 3vw, 32px) 24px; border: 0; border-radius: 16px; background: var(--ink); color: #fff; font: 500 16px/1.45 Hanken, system-ui, "Noto Sans", sans-serif; overscroll-behavior: contain; }
+#party::backdrop { background: #1c103066; } #party header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 16px 0 8px; background: var(--ink); } #party h2 { margin: 0; font-size: 30px; line-height: 1.2; } .shut { font-size: 28px; padding: 6px 12px 9px; margin-right: -12px; }
+#party section { padding: 14px 0 16px; border-top: 1px solid #ffffff2e; } #party h3 { margin: 0; font-size: 19px; line-height: 1.3; } #party p { color: #ffffffd9; margin-bottom: 10px; } #party form { display: flex; gap: 8px; flex-wrap: wrap; }
+#party input { flex: 1 1 200px; min-width: 0; font: 500 17px/1.2 Hanken, system-ui, sans-serif; color: var(--ink); background: #fff; border: 0; border-radius: 9px; padding: 11px 12px; } #party section button { background: var(--bg); color: var(--ink); } #party section button:hover { background: #fff; }
+#toastl { list-style: none; margin: 10px 0 0; padding: 0; } #toastl li { display: flex; gap: 10px; padding: 3px 0; } #toastl b { min-width: 6em; } #toastl span { margin-left: auto; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { #tools { gap: 6px; } #tools button { padding: 11px 10px; font-size: 14px; } #ask, #tip { bottom: auto; } #ask { top: 0; } }
+#party section:is([data-f=quiz], [data-f=guess]) { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; align-items: center; } #party section:is([data-f=quiz], [data-f=guess]) p { grid-row: 2; margin: 0; } #party section:is([data-f=quiz], [data-f=guess]) button { grid-area: 1 / 2 / 3 / 3; min-width: 84px; } #party section { padding: 11px 0 13px; }
+.w { display: inline-block; } .more.w { text-decoration: underline; }
+#app > .shard { position: absolute; z-index: 1; pointer-events: none; transition: none; will-change: transform; } .broken #num { visibility: hidden; }
+@media (max-width: 380px) { #tools { gap: 5px; } #tools button { padding: 11px 8px; font-size: 13px; } }

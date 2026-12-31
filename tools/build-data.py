@@ -119,8 +119,15 @@ def main():
     lands = outlines(names, shapes)
     zi, ci = {z: i for i, z in enumerate(zs)}, {c: i for i, c in enumerate(cs)}
     later = {y: d for y in range(YEAR + 1, YEAR + 14) if (d := {zi[z]: offset(z, y) for z in zs if offset(z, y) != offset(z, YEAR)})}
+    # Clocks that were changed in the last five years: a browser older than that has them wrong, and the page then knows better.
+    ahead = lambda z: [offset(z, y) for y in range(YEAR, YEAR + 14)]
+    moved = {}
+    for f in sorted(p for p in (CACHE / 'zoneinfo').rglob('*') if p.is_file()):
+        name = str(f.relative_to(CACHE / 'zoneinfo'))
+        if any(offset(name, y) != offset(name, YEAR) for y in range(YEAR - 5, YEAR)) and (same := [z for z in zs if ahead(z) == ahead(name)]):
+            moved[name] = zi[same[0]]
     out = dict(zones=[[z, offset(z, YEAR), round(people[z])] for z in zs], later=later, countries=cs, cities=[[r['n'], ci[place(r)], r['pop'], zi[r['z']], round(r['xy'][0], 1), round(r['xy'][1], 1)] for r in keep],
-               shapes=[lands.get(z, []) for z in zs], empty=[r for z, rs in lands.items() if z not in zi for r in rs])
+               shapes=[lands.get(z, []) for z in zs], empty=[r for z, rs in lands.items() if z not in zi for r in rs], moved=moved)
     (ROOT / 'data.js').write_text('// Places, people and midnights. Made by tools/build-data.py: do not edit.\n// Which clock a city is on, and the outlines of the globe: timezone-boundary-builder, (c) OpenStreetMap contributors, ODbL 1.0 (opendatacommons.org/licenses/odbl).\nwindow.NY = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
     print(len(keep), 'cities,', len({offset(z, YEAR) for z in zs}), 'midnights of', YEAR)
 

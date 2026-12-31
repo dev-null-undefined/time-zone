@@ -3,6 +3,8 @@
 A countdown to every midnight of New Year's Eve, one place after another: <https://ny.dev-null.me>
 
 - `#with=Tokyo-JP~London-GB` keeps friends' cities (up to four)
+- `#say=Happy%20New%20Year` writes it in the sky, when the page opens and at the visitor's own midnight
+- `#toast=…` keeps whose toast each midnight is (made by the Party button)
 - `?at=2026-12-31T22:59:54Z` shows the page as it is at another moment
 
 It is plain HTML, CSS and JavaScript with nothing to build: open `index.html`.

@@ -16,6 +16,7 @@
 <div id="app">
   <canvas id="fx" aria-hidden="true"></canvas>
   <nav id="tools" aria-label="Controls">
+    <button id="fun" type="button">Party</button>
     <button id="play" type="button">Play the night</button>
     <button id="sound" type="button" aria-pressed="false">Sound off</button>
     <button id="copy" type="button">Copy link</button>
@@ -24,7 +25,7 @@
   <main>
     <p id="who"></p>
     <div id="stage"><div id="num" role="timer"></div><p id="hello"></p></div>
-    <div id="globe"><canvas role="img" aria-label="A globe: solid where the New Year has begun, white where it begins next"></canvas></div>
+    <div id="globe"><canvas role="img" aria-label="A globe: solid where the New Year has begun, white where it begins next"></canvas><div id="tip" role="status" hidden></div><div id="ask" role="status" hidden></div><button id="center" type="button" hidden>Re-center</button><button id="spin" type="button" title="Where will you celebrate?">Spin</button></div>
     <div id="row">
       <div id="text"><p id="places"></p><p id="towns"></p><p id="mine"></p></div>
       <div id="friends"><ul></ul><form><input aria-label="Add a friend's city" placeholder="Add a city" list="cities" autocomplete="off" enterkeyhint="done"><datalist id="cities"></datalist><p id="miss" role="status"></p></form></div>
@@ -32,10 +33,22 @@
   </main>
   <footer>
     <p id="stat"></p>
+    <p id="hint" role="status" hidden></p>
     <canvas id="bars" tabindex="0" role="slider" aria-label="Move through the night" aria-valuemin="0" aria-valuemax="100"></canvas>
     <div id="ends"><span id="t0"></span><button id="live" type="button">Back to now</button><span id="t1"></span></div>
   </footer>
 </div>
+<button id="leave" type="button" aria-label="Leave TV mode">×</button>
+<div id="label" aria-hidden="true" hidden></div>
+<dialog id="party" aria-labelledby="partyh">
+  <header><h2 id="partyh">Party</h2><button class="shut" type="button" aria-label="Close">×</button></header>
+  <section data-f="say"><h3>Write it in the sky</h3><p>Fireworks spell it. Send the link, and it goes off when they open it and again at their own midnight.</p>
+    <form id="sayf"><input id="sayi" maxlength="40" aria-label="Your words" placeholder="Happy New Year, Eva!" autocomplete="off" enterkeyhint="go"><button>Launch</button><button type="button" id="sayc">Copy link</button></form></section>
+  <section data-f="toast"><h3>Whose toast is it?</h3><p>Everybody gets a midnight to say cheers for.</p>
+    <form id="toastf"><input id="toasti" maxlength="300" aria-label="Names, with commas" placeholder="Eva, Tom, Petra" autocomplete="off" enterkeyhint="done"><button>Deal</button></form><ol id="toastl"></ol></section>
+  <section data-f="quiz"><h3>Is it 2027 there yet?</h3><p>One city after another. How many in a row?</p><button type="button" id="quizb">Start</button></section>
+  <section data-f="guess"><h3>Guess on the strip</h3><p>When is half of humanity in the New Year?</p><button type="button" id="guessb">Guess</button></section>
+</dialog>
 <dialog id="all" aria-labelledby="allwho">
   <header><h2 id="allwho"></h2><button id="shut" type="button" aria-label="Close">×</button></header>
   <p id="allsum"></p>
@@ -47,5 +60,7 @@
 <script src="data.js"></script>
 <script src="globe.js"></script>
 <script src="app.js"></script>
+<script src="play.js"></script>
+<script src="party.js"></script>
 </body>
 </html>

@@ -6,6 +6,9 @@ const query = new URLSearchParams(location.search);
 // How long one midnight stays on: a minute, or as long as its greetings take (greet() below).
 const party = n => Math.max(60e3, 3e3 + n.langs.length * 2.7e3 + Math.floor(n.langs.length / 6) * 2.7e3);
 
+// What a hand can do: play.js and party.js fill it in.
+const hands = { pick() {}, hover() {}, loose() {}, alone: () => app.classList.contains('quiet') };
+
 // ---------------------------------------------------------------- places and midnights
 const CITIES = NY.cities.map(([n, c, pop, z, lon, lat]) => ({ n, c: NY.countries[c][0], cc: NY.countries[c][1], pop, z, lon, lat }));
 // Every midnight of the New Year y, first to last. The offsets are fixed here (see tools/build-data.py) because
@@ -23,13 +26,13 @@ function nights(y) {
     const down = m => [...m].sort((a, b) => (b[1].pop ?? b[1]) - (a[1].pop ?? a[1]));
     // The same places as countries, each with its cities there; part: 'part' or 'most' of a country that has other times too.
     const lands = new Map();
-    for (const c of [...cities].sort((a, b) => b.pop - a.pop)) { const l = lands.get(c.c) ?? { n: c.c, pop: 0, cities: [] }; l.pop += c.pop; l.cities.push(c.n); l.part = spread[c.c].size < 2 ? '' : l.pop * 2 < whole.get(c.c) ? 'part' : 'most'; lands.set(c.c, l); }
+    for (const c of [...cities].sort((a, b) => b.pop - a.pop)) { const l = lands.get(c.c) ?? { n: c.c, pop: 0, cities: [] }; l.pop += c.pop; l.cities.push(c); l.part = spread[c.c].size < 2 ? '' : l.pop * 2 < whole.get(c.c) ? 'part' : 'most'; lands.set(c.c, l); }
     return { t: Date.UTC(y, 0, 1) - o * H, cities: [...cities].sort((a, b) => b.pop - a.pop), lands: [...lands.values()].sort((a, b) => b.pop - a.pop), names: down(names).map(x => x[1].n), langs: down(langs).map(x => x[0]), pop: [...zones].reduce((a, i) => a + NY.zones[i][2], 0) };
   }).sort((a, b) => a.t - b.t);
   return { all, at: off.map(o => Date.UTC(y, 0, 1) - o * H) };
 }
 let Y = 0, N = [], zoneAt = [], T0 = 0, T1 = 1;
-function setYear(y) { if (y === Y) return; Y = y; const n = nights(y); N = n.all; zoneAt = n.at; T0 = N[0].t - H; T1 = N.at(-1).t + H; $('#t0').textContent = stamp(T0); $('#t1').textContent = stamp(T1); }
+function setYear(y) { if (y === Y) return; Y = y; const n = nights(y); N = n.all; zoneAt = n.at; T0 = N[0].t - H; T1 = N.at(-1).t + H; lag = new Date(y, 0, 1).getTime() - own(y); $('#t0').textContent = stamp(T0); $('#t1').textContent = stamp(T1); }
 // On 1 January (UTC) it is still that night; from the 2nd on, the next one.
 const target = t => { const d = new Date(t), y = d.getUTCFullYear(); return d.getUTCMonth() === 0 && d.getUTCDate() === 1 ? y : y + 1; };
 
@@ -37,8 +40,11 @@ const target = t => { const d = new Date(t), y = d.getUTCFullYear(); return d.ge
 let shift = 0;
 if (query.get('at')) { const t = Date.parse(query.get('at')); if (t) shift = t - Date.now(); }
 const now = () => Date.now() + shift;
-const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const stamp = t => `${new Date(t).toLocaleDateString('en', { weekday: 'short' })} ${hhmm(t)}`;
+// A browser older than this year's changes has the wrong clock for a few places: NY.moved knows them.
+let lag = 0;
+const own = y => { const z = NY.moved?.[Intl.DateTimeFormat().resolvedOptions().timeZone], b = new Date(y, 0, 1).getTime(); return z == null ? b : zoneAt[z]; };
+const hhmm = t => new Date(t + lag).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const stamp = t => `${new Date(t + lag).toLocaleDateString('en', { weekday: 'short' })} ${hhmm(t)}`;
 const two = v => String(v).padStart(2, '0');
 const esc = s => s.replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
 const people = p => p >= 995e6 ? (p / 1e9).toFixed(1) + ' billion' : p >= 1e6 ? Math.round(p / 1e6) + ' million' : p >= 1e4 ? Math.round(p / 1e3) + ' thousand' : String(Math.round(p / 100) * 100);
@@ -79,13 +85,17 @@ function greetings(n) {
   const own = mine.map(m => n.langs.find(l => l.toLowerCase() === m) ?? n.langs.find(l => l === m.split('-')[0])).filter(Boolean), seen = new Set();
   return [...own, ...n.langs].filter(l => !seen.has(GREETINGS[l]) && seen.add(GREETINGS[l]));
 }
-let greetTimer = 0;
+let greetTimer = 0, tongues = '';
+const tongue = l => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(l).replace(' Bokmål', ''); } catch { return ''; } };
+// The languages in which it is this greeting, as in Malay and Indonesian.
+const spoken = (n, l) => n.langs.filter(x => GREETINGS[x] === GREETINGS[l]).map(tongue).filter(Boolean).join(' and ');
 function greet(n) {
   hush(); const g = greetings(n); let i = 0;
-  const next = () => { if (i && i % 6 === 0 && !app.classList.contains('rest')) { app.classList.add('rest'); app.classList.remove('greeting'); greetTimer = setTimeout(next, 2600); return; } app.classList.remove('rest'); app.classList.remove('greeting'); greetTimer = setTimeout(() => { setHello(g[i++ % g.length]); app.classList.add('greeting'); greetTimer = setTimeout(next, 2400); }, calm.matches ? 0 : 250); };
+  const next = () => { if (i && i % 6 === 0 && !app.classList.contains('rest')) { app.classList.add('rest'); app.classList.remove('greeting'); inTongue(''); greetTimer = setTimeout(next, 2600); return; } app.classList.remove('rest'); app.classList.remove('greeting'); greetTimer = setTimeout(() => { const l = g[i++ % g.length]; setHello(l); inTongue(spoken(n, l)); app.classList.add('greeting'); greetTimer = setTimeout(next, 2400); }, calm.matches ? 0 : 250); };
   greetTimer = setTimeout(next, 2200);
 }
-function hush() { clearTimeout(greetTimer); app.classList.remove('greeting', 'rest'); }
+const inTongue = s => { tongues = s; if (last?.on) render(); };
+function hush() { clearTimeout(greetTimer); tongues = ''; app.classList.remove('greeting', 'rest'); }
 
 // ---------------------------------------------------------------- the night as a strip
 const bars = $('#bars'), bx = bars.getContext('2d'), fx = $('#fx'), fc = fx.getContext('2d');
@@ -123,16 +133,23 @@ let sparks = [], shells = [], burning = false;
 function fireworks() {
   if (calm.matches) return;
   for (let i = 0; i < 46; i++) shells.push({ at: performance.now() + i * 210 * (.6 + Math.random() * .8), x: app.clientWidth * (.02 + Math.random() * .98), y: HH * (.06 + Math.random() * .62), s: Math.min(2.6, .9 + app.clientWidth / 900) * (.7 + Math.random() * .6) });
-  if (!burning) { burning = true; requestAnimationFrame(burn); }
+  kick();
+}
+const kick = () => { if (!burning) { burning = true; burnt = performance.now(); requestAnimationFrame(burn); } };
+let burnt = 0;
+function burst(x, y, s, c = Math.random() < .72 ? '#ffffff' : '#1c1030', quiet = false) {
+  for (let i = 0, n = 30 + s * 26; i < n; i++) { const a = Math.random() * 6.283, v = (.5 + Math.random() ** .5 * 2.3) * s; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .009 + Math.random() * .012, c, w: 1.4 + Math.random() * 1.8 }); }
+  if (!quiet) boom(s); kick();
 }
 function burn() {
-  const t = performance.now(), w = app.clientWidth;
+  const t = performance.now(), w = app.clientWidth, k = Math.max(.2, Math.min(3, (t - burnt) / 16.67)), slow = .972 ** k; burnt = t;
   fc.clearRect(0, 0, w, HH);
-  shells = shells.filter(s => { if (s.at > t) return true; const c = Math.random() < .72 ? '#ffffff' : '#1c1030'; for (let i = 0, n = 30 + s.s * 26; i < n; i++) { const a = Math.random() * 6.283, v = (.5 + Math.random() ** .5 * 2.3) * s.s; sparks.push({ x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: .009 + Math.random() * .012, c, w: 1.4 + Math.random() * 1.8 }); } boom(s.s); return false; });
+  shells = shells.filter(s => { if (s.at > t) return true; burst(s.x, s.y, s.s, s.c, s.quiet); return false; });
   fc.lineCap = 'round';
-  for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vx *= .972; p.vy = p.vy * .972 + .022; p.l -= p.d; fc.globalAlpha = Math.max(0, p.l) * (p.c === '#ffffff' ? 1 : .3); fc.strokeStyle = p.c; fc.lineWidth = p.w; fc.beginPath(); fc.moveTo(p.x - p.vx * 3.4, p.y - p.vy * 3.4); fc.lineTo(p.x, p.y); fc.stroke(); }
-  sparks = sparks.filter(p => p.l > 0);
-  if (sparks.length || shells.length) requestAnimationFrame(burn); else { burning = false; fc.clearRect(0, 0, w, HH); }
+  for (const p of sparks) { const x = p.x, y = p.y; p.x += p.vx * k; p.y += p.vy * k; hands.bounce?.(p, x, y); p.vx *= slow; p.vy = p.vy * slow + .022 * k; p.l -= p.d * k; fc.globalAlpha = Math.max(0, p.l) * (p.c === '#1c1030' ? .3 : 1); fc.strokeStyle = p.c; fc.lineWidth = p.w; fc.beginPath(); fc.moveTo(p.x - p.vx * 3.4, p.y - p.vy * 3.4); fc.lineTo(p.x, p.y); fc.stroke(); }
+  sparks = sparks.filter(p => p.l > 0); fc.globalAlpha = 1;
+  const more = hands.paint?.(fc, t, k);
+  if (sparks.length || shells.length || more) requestAnimationFrame(burn); else { burning = false; fc.clearRect(0, 0, w, HH); }
 }
 let audio = null, loud = false, lastBoom = 0;
 function boom(size) {
@@ -149,15 +166,15 @@ const MAX = 4, plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 let friends = [];
 function find(q, cc) { const k = plain(q); if (!k) return null; const c = cc ? CITIES.filter(x => x.cc === cc) : CITIES; return c.find(x => plain(x.n) === k) ?? c.find(x => plain(`${x.n}, ${x.c}`) === k) ?? (cc ? null : c.find(x => plain(x.c) === k) ?? c.find(x => plain(x.n).startsWith(k))) ?? null; }
 function read() {
-  friends = [];
+  friends = []; hands.read?.(new URLSearchParams(location.hash.slice(1)));
   for (const w of (new URLSearchParams(location.hash.slice(1)).get('with') ?? '').split('~').slice(0, MAX)) { const m = w.match(/^(.*)-([A-Z]{2})$/), c = m ? find(m[1], m[2]) : find(w); if (c && !friends.includes(c)) friends.push(c); }
 }
 read();
 addEventListener('hashchange', () => { read(); drawFriends(now(), true); });
-function link() { const u = new URL(location.href); u.search = ''; u.hash = friends.length ? 'with=' + friends.map(c => encodeURIComponent(c.n) + (c.cc ? '-' + c.cc : '')).join('~') : ''; return u.href; }
+function link() { const u = new URL(location.href); u.search = ''; const p = friends.length ? ['with=' + friends.map(c => encodeURIComponent(c.n) + (c.cc ? '-' + c.cc : '')).join('~')] : []; hands.link?.(p); u.hash = p.join('&'); return u.href; }
 function keep() { try { history.replaceState(null, '', link()); } catch { /* a framed copy has no address of its own */ } drawFriends(now(), true); }
 function drawFriends(t, force) {
-  const h = friends.map((c, i) => { const at = zoneAt[c.z]; return `<li><b>${esc(c.n)}</b><span><em>${t >= at ? `in ${Y} since ` : 'at '}</em>${hhmm(at)}</span><button type="button" data-i="${i}" aria-label="Remove ${esc(c.n)}">×</button></li>`; }).join(''), ul = $('#friends ul');
+  const h = friends.map((c, i) => { const at = zoneAt[c.z]; return `<li><b class="at" data-i="${CITIES.indexOf(c)}">${esc(c.n)}</b><span><em>${t >= at ? `in ${Y} since ` : 'at '}</em>${hhmm(at)}</span><button type="button" data-i="${i}" aria-label="Remove ${esc(c.n)}">×</button></li>`; }).join(''), ul = $('#friends ul');
   if (force || ul.__h !== h) { ul.__h = h; ul.innerHTML = h; } $('#friends').classList.toggle('full', friends.length >= MAX);
 }
 $('#friends ul').onclick = e => { const b = e.target.closest('button'); if (b) { friends.splice(+b.dataset.i, 1); keep(); } };
@@ -172,7 +189,9 @@ async function tv(on) {
   try { if (on) { await document.documentElement.requestFullscreen?.(); awake = await navigator.wakeLock?.request('screen'); } else { awake?.release(); awake = null; if (document.fullscreenElement) await document.exitFullscreen(); } } catch { /* not allowed here: the controls hide all the same */ }
 }
 $('#tv').onclick = e => { e.stopPropagation(); tv(true); };
-document.addEventListener('click', () => { if (app.classList.contains('quiet')) tv(false); });
+$('#leave').onclick = () => tv(false);
+let seen = 0;
+for (const k of ['pointermove', 'pointerdown']) document.addEventListener(k, () => { if (!app.classList.contains('quiet')) return; app.classList.add('seen'); clearTimeout(seen); seen = setTimeout(() => app.classList.remove('seen'), 2500); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && app.classList.contains('quiet')) tv(false); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && app.classList.contains('quiet')) tv(false); });
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && app.classList.contains('quiet')) try { awake = await navigator.wakeLock?.request('screen'); } catch { /* fine without */ } });
@@ -184,7 +203,7 @@ function drawAll() {
   const { n, on, over } = last, many = (k, one, more) => `${k} ${k === 1 ? one : more}`;
   put('#allwho', on || over ? `In ${Y} since ${hhmm(n.t)}` : `In ${Y} at ${hhmm(n.t)}`);
   put('#allsum', `${many(n.lands.length, 'country', 'countries')} and the ${many(n.cities.length, 'larger city', 'larger cities')} there · ${people(n.pop)} people`);
-  put('#all ul', n.lands.map(l => `<li><b>${esc(l.n)}</b>${l.part ? ` <em>${l.part} of it</em>` : ''}<p>${esc(l.cities.join(', '))}</p></li>`).join(''));
+  put('#all ul', n.lands.map(l => `<li><b>${esc(l.n)}</b>${l.part ? ` <em>${l.part} of it</em>` : ''}<p>${l.cities.map(c => `<span class="at" data-i="${CITIES.indexOf(c)}">${esc(c.n)}</span>`).join(', ')}</p></li>`).join(''));
 }
 $('#text').onclick = e => { if (e.target.closest('.more') && !app.classList.contains('quiet')) { all.showModal(); drawAll(); all.scrollTop = 0; } };
 $('#shut').onclick = () => all.close();
@@ -194,31 +213,31 @@ all.onclick = e => { if (e.target === all) { const r = all.getBoundingClientRect
 const COLOURS = ['#ffc24d', '#ff9e6b', '#f9a3b4', '#8fd9c8', '#f3e08f', '#a9c4ff'];
 const put = (s, h) => { const e = $(s); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
 let last = null, second = 0;
-const globe = Globe($('#globe'), calm);
+const globe = Globe($('#globe'), calm, CITIES, hands);
 function render() {
   if (!playing) setYear(target(now()));
-  const t = now(), first = N[0], me = new Date(Y, 0, 1).getTime();
+  const t = now(), first = N[0], me = own(Y);
   let i = N.findIndex(n => t < n.t + party(n)); const over = i < 0; if (over) i = N.length - 1;
   const n = N[i], on = !over && t >= n.t, soon = tonight(), left = Math.ceil((n.t - t) / 1000);
-  if (on && !(last?.n === n && last.on) && !playing && !bars.onpointermove) { fireworks(); greet(n); }
+  if (on && !(last?.n === n && last.on) && !playing && !bars.onpointermove) { fireworks(); greet(n); hands.midnight?.(n, me); }
   if (last?.on && !on) hush();
   last = { n, on, over };
   if (over) { put('#who', `All ${N.length} midnights are done`); setNumber(String(Y)); put('#places', `Everybody is in ${Y}`); put('#towns', ''); put('#mine', ''); }
   else if (!soon) {
     const d = Math.floor((first.t - t) / 864e5), s = Math.floor((first.t - t) / 1000) % 86400;
     put('#who', d ? `Days until the first midnight of ${Y}` : `The first midnight of ${Y} is in`); setNumber(d ? String(d) : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`);
-    put('#places', `${esc(first.lands[0].n)} is first`); put('#towns', esc(first.lands[0].cities.join(', '))); put('#mine', d ? `and <b>${Math.floor(s / 3600)} h ${two(Math.floor(s / 60) % 60)} min ${two(s % 60)} s</b>` : '');
+    put('#places', `${esc(first.lands[0].n)} is first`); put('#towns', esc(first.lands[0].cities.map(c => c.n).join(', '))); put('#mine', d ? `and <b>${Math.floor(s / 3600)} h ${two(Math.floor(s / 60) % 60)} min ${two(s % 60)} s</b>` : '');
   } else {
-    put('#who', on ? 'Happy New Year' : `Next to enter ${Y}, in`); put('#places', some(n.lands.map(l => (l.part === 'part' ? '<small>part of</small> ' : '') + esc(l.n)), phone.matches ? 2 : 3)); put('#towns', some(n.cities.map(c => esc(c.n)), phone.matches ? 3 : 5, ' cities'));
+    put('#who', on ? (phone.matches && tongues ? `In ${tongues}` : 'Happy New Year' + (tongues && ` in ${tongues}`)) + (hands.who?.(n) ?? '') : `Next to enter ${Y}, in`); put('#places', some(n.lands.map(l => (l.part === 'part' ? '<small>part of</small> ' : '') + esc(l.n)), phone.matches ? 2 : 3)); put('#towns', some(n.cities.map(c => `<span class="at" data-i="${CITIES.indexOf(c)}">${esc(c.n)}</span>`), phone.matches ? 3 : 5, ' cities'));
     setNumber(on ? String(Y) : left <= 10 ? String(left) : left < 3600 ? `${two(Math.floor(left / 60))}:${two(left % 60)}` : `${Math.floor(left / 3600)}:${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`);
-    put('#mine', on && n.t === me ? 'This midnight is yours' : t < me ? `Your midnight in <b>${span(me - t)}</b>` : `Your midnight was <b>${span(t - me)}</b> ago`);
+    put('#mine', (on && n.t === me ? 'This midnight is yours' : t < me ? `Your midnight in <b>${span(me - t)}</b>` : `Your midnight was <b>${span(t - me)}</b> ago`) + (hands.mine?.(n, on) ?? ''));
   }
   const done = N.filter(x => x.t <= t), pop = done.reduce((a, x) => a + x.pop, 0);
   put('#stat', !soon ? `${N.length} midnights, from ${esc(first.names[0])} to ${esc(N.at(-1).names[0])}` : done.length ? `<b>${people(pop)} people</b> are in ${Y} · ${done.length} of ${N.length} midnights` : `Nobody is in ${Y} yet`);
   drawBars(soon ? t : T0 - 1); drawFriends(t); label();
   const bg = COLOURS[(soon ? i : 0) % COLOURS.length]; if (app.__bg !== bg) { app.__bg = bg; document.documentElement.style.setProperty('--bg', bg); $('meta[name=theme-color]').content = bg; }
   globe.show({ t: soon ? t : T0 - 1, at: zoneAt, n, on, over, friends, bg });
-  drawAll();
+  drawAll(); hands.tick?.(t);
   document.title = !soon || over ? `New Year ${Y}` : on ? `Happy New Year, ${n.names[0]}` : `${lastNum} · ${n.names[0]}`;
 }
 function size() {
