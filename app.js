@@ -1,26 +1,30 @@
 'use strict';
-/* global NY, GREETINGS, SPOKEN */
+/* global NY, GREETINGS, SPOKEN, Globe */
 const $ = s => document.querySelector(s), app = $('#app'), H = 3600e3;
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width: 700px)');
 const query = new URLSearchParams(location.search);
 // How long one midnight stays on: a minute, or as long as its greetings take (greet() below).
 const party = n => Math.max(60e3, 3e3 + n.langs.length * 2.7e3 + Math.floor(n.langs.length / 6) * 2.7e3);
 
 // ---------------------------------------------------------------- places and midnights
-const CITIES = NY.cities.map(([n, c, pop, z]) => ({ n, c: NY.countries[c][0], cc: NY.countries[c][1], pop, z }));
+const CITIES = NY.cities.map(([n, c, pop, z, lon, lat]) => ({ n, c: NY.countries[c][0], cc: NY.countries[c][1], pop, z, lon, lat }));
 // Every midnight of the New Year y, first to last. The offsets are fixed here (see tools/build-data.py) because
 // countries change their clocks at short notice, and an older browser would put them an hour off.
 function nights(y) {
   const off = NY.zones.map((z, i) => NY.later[y]?.[i] ?? z[1]), by = new Map(), spread = {};
   off.forEach((o, i) => { if (!by.has(o)) by.set(o, new Set()); by.get(o).add(i); });
-  for (const c of CITIES) (spread[c.c] ??= new Set()).add(off[c.z]);
+  const whole = new Map();
+  for (const c of CITIES) { (spread[c.c] ??= new Set()).add(off[c.z]); whole.set(c.c, (whole.get(c.c) ?? 0) + c.pop); }
   const all = [...by].map(([o, zones]) => {
     const cities = CITIES.filter(c => zones.has(c.z)), names = new Map(), langs = new Map();
     // A country with one time is named itself; one with several, by its largest city there.
     for (const c of cities) { const split = spread[c.c].size > 1, k = names.get(c.c) ?? { n: split ? c.n : c.c, pop: 0 }; k.pop += c.pop; names.set(c.c, k); }
     for (const c of cities) (SPOKEN[c.cc] ?? 'en').split(' ').forEach((l, i) => langs.set(l, (langs.get(l) ?? 0) + (c.pop + 1) / (i * 2 + 1)));
     const down = m => [...m].sort((a, b) => (b[1].pop ?? b[1]) - (a[1].pop ?? a[1]));
-    return { t: Date.UTC(y, 0, 1) - o * H, names: down(names).map(x => x[1].n), langs: down(langs).map(x => x[0]), pop: [...zones].reduce((a, i) => a + NY.zones[i][2], 0) };
+    // The same places as countries, each with its cities there; part: 'part' or 'most' of a country that has other times too.
+    const lands = new Map();
+    for (const c of [...cities].sort((a, b) => b.pop - a.pop)) { const l = lands.get(c.c) ?? { n: c.c, pop: 0, cities: [] }; l.pop += c.pop; l.cities.push(c.n); l.part = spread[c.c].size < 2 ? '' : l.pop * 2 < whole.get(c.c) ? 'part' : 'most'; lands.set(c.c, l); }
+    return { t: Date.UTC(y, 0, 1) - o * H, cities: [...cities].sort((a, b) => b.pop - a.pop), lands: [...lands.values()].sort((a, b) => b.pop - a.pop), names: down(names).map(x => x[1].n), langs: down(langs).map(x => x[0]), pop: [...zones].reduce((a, i) => a + NY.zones[i][2], 0) };
   }).sort((a, b) => a.t - b.t);
   return { all, at: off.map(o => Date.UTC(y, 0, 1) - o * H) };
 }
@@ -39,7 +43,8 @@ const two = v => String(v).padStart(2, '0');
 const esc = s => s.replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]);
 const people = p => p >= 995e6 ? (p / 1e9).toFixed(1) + ' billion' : p >= 1e6 ? Math.round(p / 1e6) + ' million' : p >= 1e4 ? Math.round(p / 1e3) + ' thousand' : String(Math.round(p / 100) * 100);
 const span = ms => { const m = Math.round(ms / 60e3); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : m < 1 ? 'under a minute' : `${m} min`; };
-const places = a => esc(a.length <= 3 ? a.join(', ').replace(/, ([^,]*)$/, ' and $1') : a.slice(0, 3).join(', ')) + (a.length > 3 ? ` <small>and ${a.length - 3} more</small>` : '');
+// The first few of a list, and a button for the rest: it opens the whole list (openAll).
+const some = (a, k, what = '') => (a.length <= k ? a.join(', ').replace(/, ([^,]*)$/, ' and $1') : a.slice(0, k).join(', ')) + (a.length > k ? ` <button class="more" type="button" aria-haspopup="dialog">and ${a.length - k} more${what}</button>` : '');
 
 // ---------------------------------------------------------------- the stage: the number, or a greeting in its place
 const stage = $('#stage'), num = $('#num'), hello = $('#hello'), DIGIT = .704; // DIGIT: a digit's height in Anybody, in em
@@ -117,7 +122,7 @@ $('#play').onclick = play;
 let sparks = [], shells = [], burning = false;
 function fireworks() {
   if (calm.matches) return;
-  for (let i = 0; i < 46; i++) shells.push({ at: performance.now() + i * 210 * (.6 + Math.random() * .8), x: W * (.02 + Math.random() * 1.05), y: HH * (.06 + Math.random() * .62), s: Math.min(2.6, .9 + W / 900) * (.7 + Math.random() * .6) });
+  for (let i = 0; i < 46; i++) shells.push({ at: performance.now() + i * 210 * (.6 + Math.random() * .8), x: app.clientWidth * (.02 + Math.random() * .98), y: HH * (.06 + Math.random() * .62), s: Math.min(2.6, .9 + app.clientWidth / 900) * (.7 + Math.random() * .6) });
   if (!burning) { burning = true; requestAnimationFrame(burn); }
 }
 function burn() {
@@ -172,10 +177,24 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && app.classL
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && app.classList.contains('quiet')) tv(false); });
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && app.classList.contains('quiet')) try { awake = await navigator.wakeLock?.request('screen'); } catch { /* fine without */ } });
 
+// ---------------------------------------------------------------- every country and city of one midnight
+const all = $('#all');
+function drawAll() {
+  if (!all.open || !last) return;
+  const { n, on, over } = last, many = (k, one, more) => `${k} ${k === 1 ? one : more}`;
+  put('#allwho', on || over ? `In ${Y} since ${hhmm(n.t)}` : `In ${Y} at ${hhmm(n.t)}`);
+  put('#allsum', `${many(n.lands.length, 'country', 'countries')} and the ${many(n.cities.length, 'larger city', 'larger cities')} there · ${people(n.pop)} people`);
+  put('#all ul', n.lands.map(l => `<li><b>${esc(l.n)}</b>${l.part ? ` <em>${l.part} of it</em>` : ''}<p>${esc(l.cities.join(', '))}</p></li>`).join(''));
+}
+$('#text').onclick = e => { if (e.target.closest('.more') && !app.classList.contains('quiet')) { all.showModal(); drawAll(); all.scrollTop = 0; } };
+$('#shut').onclick = () => all.close();
+all.onclick = e => { if (e.target === all) { const r = all.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) all.close(); } };
+
 // ---------------------------------------------------------------- the page, once a second and at every change
 const COLOURS = ['#ffc24d', '#ff9e6b', '#f9a3b4', '#8fd9c8', '#f3e08f', '#a9c4ff'];
 const put = (s, h) => { const e = $(s); if (e.__h !== h) { e.__h = h; e.innerHTML = h; } };
 let last = null, second = 0;
+const globe = Globe($('#globe'), calm);
 function render() {
   if (!playing) setYear(target(now()));
   const t = now(), first = N[0], me = new Date(Y, 0, 1).getTime();
@@ -183,14 +202,14 @@ function render() {
   const n = N[i], on = !over && t >= n.t, soon = tonight(), left = Math.ceil((n.t - t) / 1000);
   if (on && !(last?.n === n && last.on) && !playing && !bars.onpointermove) { fireworks(); greet(n); }
   if (last?.on && !on) hush();
-  last = { n, on };
-  if (over) { put('#who', `All ${N.length} midnights are done`); setNumber(String(Y)); put('#places', `Everybody is in ${Y}`); put('#mine', ''); }
+  last = { n, on, over };
+  if (over) { put('#who', `All ${N.length} midnights are done`); setNumber(String(Y)); put('#places', `Everybody is in ${Y}`); put('#towns', ''); put('#mine', ''); }
   else if (!soon) {
     const d = Math.floor((first.t - t) / 864e5), s = Math.floor((first.t - t) / 1000) % 86400;
     put('#who', d ? `Days until the first midnight of ${Y}` : `The first midnight of ${Y} is in`); setNumber(d ? String(d) : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`);
-    put('#places', `${esc(first.names[0])} is first`); put('#mine', d ? `and <b>${Math.floor(s / 3600)} h ${two(Math.floor(s / 60) % 60)} min ${two(s % 60)} s</b>` : '');
+    put('#places', `${esc(first.lands[0].n)} is first`); put('#towns', esc(first.lands[0].cities.join(', '))); put('#mine', d ? `and <b>${Math.floor(s / 3600)} h ${two(Math.floor(s / 60) % 60)} min ${two(s % 60)} s</b>` : '');
   } else {
-    put('#who', on ? 'Happy New Year' : `Next to enter ${Y}, in`); put('#places', places(n.names));
+    put('#who', on ? 'Happy New Year' : `Next to enter ${Y}, in`); put('#places', some(n.lands.map(l => (l.part === 'part' ? '<small>part of</small> ' : '') + esc(l.n)), phone.matches ? 2 : 3)); put('#towns', some(n.cities.map(c => esc(c.n)), phone.matches ? 3 : 5, ' cities'));
     setNumber(on ? String(Y) : left <= 10 ? String(left) : left < 3600 ? `${two(Math.floor(left / 60))}:${two(left % 60)}` : `${Math.floor(left / 3600)}:${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`);
     put('#mine', on && n.t === me ? 'This midnight is yours' : t < me ? `Your midnight in <b>${span(me - t)}</b>` : `Your midnight was <b>${span(t - me)}</b> ago`);
   }
@@ -198,14 +217,16 @@ function render() {
   put('#stat', !soon ? `${N.length} midnights, from ${esc(first.names[0])} to ${esc(N.at(-1).names[0])}` : done.length ? `<b>${people(pop)} people</b> are in ${Y} · ${done.length} of ${N.length} midnights` : `Nobody is in ${Y} yet`);
   drawBars(soon ? t : T0 - 1); drawFriends(t); label();
   const bg = COLOURS[(soon ? i : 0) % COLOURS.length]; if (app.__bg !== bg) { app.__bg = bg; document.documentElement.style.setProperty('--bg', bg); $('meta[name=theme-color]').content = bg; }
+  globe.show({ t: soon ? t : T0 - 1, at: zoneAt, n, on, over, friends, bg });
+  drawAll();
   document.title = !soon || over ? `New Year ${Y}` : on ? `Happy New Year, ${n.names[0]}` : `${lastNum} · ${n.names[0]}`;
 }
 function size() {
   const r = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; HH = app.clientHeight; if (!W) return;
-  SH = Math.round(W < 560 ? Math.min(HH * .19, W * .42) : Math.min(HH * .40, W * .36)); app.style.setProperty('--stage', SH + 'px');
+  SH = Math.round(phone.matches ? Math.min(HH * (HH < 720 ? .165 : .19), W * .42) : Math.min(HH * .40, W * .36)); app.style.setProperty('--stage', SH + 'px');
   BW = bars.clientWidth; BH = bars.clientHeight; bars.width = BW * r; bars.height = BH * r; bx.setTransform(r, 0, 0, r, 0, 0);
   fx.width = app.clientWidth * r; fx.height = HH * r; fc.setTransform(r, 0, 0, r, 0, 0);
-  fitNumber(); if (hello.lang && app.classList.contains('greeting')) setHello(hello.lang); render();
+  globe.size(r); fitNumber(); if (hello.lang && app.classList.contains('greeting')) setHello(hello.lang); render();
 }
 setYear(target(now()));
 new ResizeObserver(size).observe(app); size(); if (shift) app.classList.add('shifted');

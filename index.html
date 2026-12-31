@@ -24,8 +24,9 @@
   <main>
     <p id="who"></p>
     <div id="stage"><div id="num" role="timer"></div><p id="hello"></p></div>
+    <div id="globe"><canvas role="img" aria-label="A globe: solid where the New Year has begun, white where it begins next"></canvas></div>
     <div id="row">
-      <div id="text"><p id="places"></p><p id="mine"></p></div>
+      <div id="text"><p id="places"></p><p id="towns"></p><p id="mine"></p></div>
       <div id="friends"><ul></ul><form><input aria-label="Add a friend's city" placeholder="Add a city" list="cities" autocomplete="off" enterkeyhint="done"><datalist id="cities"></datalist><p id="miss" role="status"></p></form></div>
     </div>
   </main>
@@ -35,9 +36,16 @@
     <div id="ends"><span id="t0"></span><button id="live" type="button">Back to now</button><span id="t1"></span></div>
   </footer>
 </div>
+<dialog id="all" aria-labelledby="allwho">
+  <header><h2 id="allwho"></h2><button id="shut" type="button" aria-label="Close">×</button></header>
+  <p id="allsum"></p>
+  <ul></ul>
+  <p id="credit">Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Natural Earth</p>
+</dialog>
 <noscript>This page is a live countdown and needs JavaScript.</noscript>
 <script src="greetings.js"></script>
 <script src="data.js"></script>
+<script src="globe.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -13,6 +13,6 @@ Each December, `tools/build-data.py` renews `data.js`, because countries change 
 ## Sources
 
 - When each clock reaches midnight: the [IANA time zone database](https://www.iana.org/time-zones)
-- Which clock a city is on: [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder), © OpenStreetMap contributors, ODbL
-- Cities and populations: [Natural Earth](https://www.naturalearthdata.com), scaled to the UN's world population. How many people are in the New Year is an estimate.
+- Which clock a city is on, and the globe's borders: [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder), © OpenStreetMap contributors, ODbL
+- Coasts, cities and populations: [Natural Earth](https://www.naturalearthdata.com), scaled to the UN's world population. How many people are in the New Year is an estimate.
 - Fonts: Anybody, Hanken Grotesk and Noto Sans, under the [SIL Open Font License](fonts/OFL.txt)

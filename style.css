@@ -11,10 +11,14 @@ button { font: 600 15px/1 Hanken, system-ui, sans-serif; color: #fff; background
 button:hover { background: #38255a; }
 button[aria-pressed="true"] { background: #fff; color: var(--ink); }
 button:focus-visible, #bars:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(8px, 1.6vh, 20px); }
+/* The number and its places on the left, the globe and the friends on the right. */
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) max(290px, min(46vh, 31vw)); align-content: center; gap: clamp(8px, 1.6vh, 20px) clamp(24px, 3.4vw, 60px); }
+#who { grid-area: 1 / 1; } #stage { grid-area: 2 / 1; } #text { grid-area: 3 / 1; } #friends { grid-area: 3 / 2; }
+#globe { grid-area: 1 / 2 / 3 / 3; position: relative; min-width: 0; min-height: 0; }
+#globe canvas { position: absolute; cursor: grab; touch-action: none; } #globe canvas:active { cursor: grabbing; }
 #who { width: fit-content; font-size: clamp(19px, 2.1vw, 34px); font-weight: 600; line-height: 1.2; }
 /* The stage is as tall as the number at its widest, so nothing under it moves when a greeting takes its place. */
-#stage { position: relative; height: var(--stage, 30vh); display: flex; align-items: center; }
+#stage { position: relative; height: var(--stage, 30vh); display: flex; align-items: center; pointer-events: none; } /* its letters' boxes reach over the text below */
 #num { position: relative; top: .0585em; font: 900 100px/.704 Anybody, "Arial Black", system-ui, sans-serif; font-stretch: var(--w, 100%); white-space: nowrap; font-size: var(--size, 100px); transition: opacity .35s; }
 #num i { font-style: normal; display: inline-block; text-align: center; width: var(--cell, .7em); }
 #num b { font-weight: inherit; display: inline-block; width: .3em; text-align: center; opacity: .55; }
@@ -25,13 +29,15 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-co
 #hello i { font-style: normal; letter-spacing: -.12em; }
 #hello[dir=rtl] { letter-spacing: 0; }
 .greeting #hello { opacity: 1; } .greeting #num { opacity: 0; }
-#row { display: flex; gap: 40px; justify-content: space-between; align-items: flex-end; }
-#text { min-width: 0; min-height: 5.6em; }
+#row { display: contents; }
+#text { min-width: 0; min-height: 8.2em; }
 #places { font-size: clamp(24px, 3vw, 46px); font-weight: 700; line-height: 1.18; text-wrap: balance; max-width: 22em; }
-#places small { font-size: .5em; font-weight: 550; white-space: nowrap; }
+.more { font: inherit; font-weight: 600; color: inherit; background: none; border-radius: 4px; padding: 0; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; text-decoration-color: #1c103070; }
+.more:hover { background: none; text-decoration-color: currentColor; } #places :is(.more, small) { font-size: .5em; font-weight: 600; }
+#towns { margin-top: 4px; font-size: clamp(16px, 1.5vw, 23px); line-height: 1.35; text-wrap: balance; max-width: 40em; }
 #mine { margin-top: 8px; font-size: clamp(16px, 1.4vw, 21px); }
 #mine b, #friends span { font-variant-numeric: tabular-nums; } #mine b { font-weight: 700; }
-#friends { flex: none; width: 290px; font-size: 16px; }
+#friends { font-size: 16px; }
 #friends ul { list-style: none; }
 #friends li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 3px 0; }
 #friends li b { font-weight: 700; flex: 1; }
@@ -46,20 +52,32 @@ footer { padding-top: 14px; }
 #bars { display: block; width: 100%; height: clamp(52px, 9vh, 84px); touch-action: none; cursor: ew-resize; border-radius: 4px; }
 #ends { display: flex; justify-content: space-between; align-items: center; min-height: 34px; font-size: 14px; }
 #live { visibility: hidden; padding: 8px 11px; font-size: 14px; }
-.shifted #live { visibility: visible; }
-.quiet { cursor: none; } .quiet #tools, .quiet footer, .quiet #friends form, .quiet #friends li button { visibility: hidden; }
+.shifted:not(.quiet) #live { visibility: visible; }
+.quiet { cursor: none; } .quiet .more { text-decoration: none; cursor: none; } .quiet #tools, .quiet footer, .quiet #friends form, .quiet #friends li button { visibility: hidden; }
 noscript { position: fixed; inset: auto 0 40%; text-align: center; font: 600 20px system-ui; }
 
 @media (max-width: 700px) {
   #tools { justify-content: flex-start; } #tv { display: none; }
-  #row { flex-direction: column; align-items: stretch; gap: 14px; }
-  #text { min-height: 6.4em; }
-  #friends { width: auto; } #friends ul { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  main { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding-top: 14px; }
+  #text { order: 1; min-height: 0; } #globe { order: 2; flex: 1 1 0; } #friends { order: 3; }
+  #towns { font-size: 15px; } #mine { margin-top: 4px; }
+  #friends ul { display: flex; flex-wrap: wrap; gap: 0 18px; }
   #friends li { border: 0; gap: 6px; } #friends li em { display: none; } #friends li button { margin: 0 0 0 -6px; }
-  #stat { font-size: 15px; }
+  #friends form { margin-top: 0; } #friends ul:empty { display: none; }
+  #stat { font-size: clamp(13px, 3.85vw, 15px); } footer { padding-top: 10px; }
 }
 @media (max-height: 640px) { #app { min-height: 300px; } #who { font-size: 18px; } #places { font-size: 24px; } #text { min-height: 0; } }
 /* a phone on its side */
-@media (max-height: 480px) { #app { padding-block: 12px 8px; } #tools { position: absolute; z-index: 1; top: 10px; right: var(--pad); } button { padding: 9px 11px; font-size: 14px; } #friends, #stat, #ends { display: none; } #bars { height: 34px; } footer { padding-top: 6px; } main { justify-content: flex-start; } }
+@media (max-height: 480px) { #app { padding-block: 12px 8px; } #tools { position: absolute; z-index: 1; top: 10px; right: var(--pad); } button { padding: 9px 11px; font-size: 14px; } #friends, #stat, #ends { display: none; } #bars { height: 34px; } footer { padding-top: 6px; } main { align-content: start; justify-content: flex-start; } #who { min-height: 30px; } #globe { grid-area: 2 / 2 / 4 / 3; margin-top: 14px; } }
 @media (prefers-reduced-motion: reduce) { #app, #num, #hello { transition: none; } }
 #friends em { font-style: normal; }
+
+#all { width: min(1080px, 100vw - 24px); max-height: min(86vh, 860px); padding: 0 clamp(18px, 3vw, 40px) 28px; border: 0; border-radius: 16px; background: var(--ink); color: #fff; font: 500 16px/1.45 Hanken, system-ui, "Noto Sans", sans-serif; overscroll-behavior: contain; }
+#all::backdrop { background: #1c103066; }
+#all header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0 8px; background: var(--ink); }
+#all h2 { margin: 0; font-size: clamp(22px, 2.6vw, 34px); line-height: 1.2; } #allsum { color: var(--bg); }
+#shut { font-size: 28px; padding: 6px 12px 9px; margin-right: -12px; }
+#all ul { list-style: none; margin-top: 18px; columns: 3 250px; column-gap: 36px; }
+#all li { break-inside: avoid; padding: 8px 0; border-top: 1px solid #ffffff2e; }
+#all li b { font-size: 18px; } #all em { font-style: normal; font-size: 14px; color: var(--bg); } #all li p { color: #ffffffd9; overflow-wrap: anywhere; }
+#credit { margin-top: 20px; font-size: 14px; color: #ffffffb8; } #credit a { color: inherit; }
