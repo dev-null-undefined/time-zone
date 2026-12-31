@@ -1,56 +1,65 @@
+:root { --ink: #1c1030; --soft: #1c1030d9; --line: #1c103040; --pad: clamp(20px, 3.2vw, 44px); --bg: #ffc24d; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); }
+p, ul { margin: 0; padding: 0; }
+#app { position: relative; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 300px; overflow: hidden; padding: calc(var(--pad) * .8) var(--pad) calc(var(--pad) * .6);
+  background: var(--bg); color: var(--ink); transition: background-color 1.2s; font: 500 17px/1.4 Hanken, system-ui, "Noto Sans", sans-serif; }
+#app > * { position: relative; }
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#tools { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; min-height: 38px; }
+button { font: 600 15px/1 Hanken, system-ui, sans-serif; color: #fff; background: var(--ink); border: 0; border-radius: 9px; padding: 11px 13px; cursor: pointer; }
+button:hover { background: #38255a; }
+button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+button:focus-visible, #bars:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(8px, 1.6vh, 20px); }
+#who { width: fit-content; font-size: clamp(19px, 2.1vw, 34px); font-weight: 600; line-height: 1.2; }
+/* The stage is as tall as the number at its widest, so nothing under it moves when a greeting takes its place. */
+#stage { position: relative; height: var(--stage, 30vh); display: flex; align-items: center; }
+#num { position: relative; top: .0585em; font: 900 100px/.704 Anybody, "Arial Black", system-ui, sans-serif; font-stretch: var(--w, 100%); white-space: nowrap; font-size: var(--size, 100px); transition: opacity .35s; }
+#num i { font-style: normal; display: inline-block; text-align: center; width: var(--cell, .7em); }
+#num b { font-weight: inherit; display: inline-block; width: .3em; text-align: center; opacity: .55; }
+#hello { position: absolute; inset: 0; display: grid; align-content: center; justify-items: start; font-family: HelloLatin, Hello, Hanken, system-ui, "Noto Sans", sans-serif; font-weight: 800; line-height: 1.16; letter-spacing: -.01em; text-wrap: balance; word-break: keep-all; overflow-wrap: normal; opacity: 0; transition: opacity .35s; }
+/* scripts with marks above and below their letters */
+#hello:is(:lang(km), :lang(my), :lang(th), :lang(lo), :lang(si), :lang(hi), :lang(ne), :lang(bn)) { line-height: 1.42; letter-spacing: 0; }
+#hello:lang(zh-Hant) { font-family: HelloHant, system-ui, sans-serif; }
+#hello i { font-style: normal; letter-spacing: -.12em; }
+#hello[dir=rtl] { letter-spacing: 0; }
+.greeting #hello { opacity: 1; } .greeting #num { opacity: 0; }
+#row { display: flex; gap: 40px; justify-content: space-between; align-items: flex-end; }
+#text { min-width: 0; min-height: 5.6em; }
+#places { font-size: clamp(24px, 3vw, 46px); font-weight: 700; line-height: 1.18; text-wrap: balance; max-width: 22em; }
+#places small { font-size: .5em; font-weight: 550; white-space: nowrap; }
+#mine { margin-top: 8px; font-size: clamp(16px, 1.4vw, 21px); }
+#mine b, #friends span { font-variant-numeric: tabular-nums; } #mine b { font-weight: 700; }
+#friends { flex: none; width: 290px; font-size: 16px; }
+#friends ul { list-style: none; }
+#friends li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 3px 0; }
+#friends li b { font-weight: 700; flex: 1; }
+#friends li button { background: none; color: var(--ink); padding: 8px; margin-right: -8px; font-size: 17px; }
+#friends form { margin-top: 8px; }
+#friends input { width: 100%; font: 500 16px/1.2 Hanken, system-ui, sans-serif; color: var(--ink); background: #ffffff59; border: 1.5px solid var(--ink); border-radius: 9px; padding: 9px 12px; }
+#friends input::placeholder { color: var(--soft); opacity: 1; }
+#miss { font-size: 14px; } #miss:empty { display: none; }
+#friends.full form { display: none; }
+footer { padding-top: 14px; }
+#stat { font-size: 16px; margin-bottom: 6px; } #stat b { font-weight: 750; }
+#bars { display: block; width: 100%; height: clamp(52px, 9vh, 84px); touch-action: none; cursor: ew-resize; border-radius: 4px; }
+#ends { display: flex; justify-content: space-between; align-items: center; min-height: 34px; font-size: 14px; }
+#live { visibility: hidden; padding: 8px 11px; font-size: 14px; }
+.shifted #live { visibility: visible; }
+.quiet { cursor: none; } .quiet #tools, .quiet footer, .quiet #friends form, .quiet #friends li button { visibility: hidden; }
+noscript { position: fixed; inset: auto 0 40%; text-align: center; font: 600 20px system-ui; }
 
-html, body {
-    height: 100%;
-    margin: 0;
+@media (max-width: 700px) {
+  #tools { justify-content: flex-start; } #tv { display: none; }
+  #row { flex-direction: column; align-items: stretch; gap: 14px; }
+  #text { min-height: 6.4em; }
+  #friends { width: auto; } #friends ul { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  #friends li { border: 0; gap: 6px; } #friends li em { display: none; } #friends li button { margin: 0 0 0 -6px; }
+  #stat { font-size: 15px; }
 }
-.leaflet-container {
-    height: 100vh;
-    width: 100vw;
-}
-.overlay {
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    z-index: 1000;
-    background-color: white;
-    padding: 5px;
-    border-radius: 5px;
-}
-
-.overlay div{
-    text-align: center;
-    font-size: 25px;
-    margin-bottom: 10px;
-}
-
-.overlay h4{
-    margin: 10px;
-}
-
-.states {
-    position: absolute;
-    bottom: 10px;
-    right: 10px;
-    z-index: 1000;
-    background-color: white;
-    padding: 5px;
-    border-radius: 5px;
-}
-
-.confetti{
-    height: 100vh;
-    width: 100vw;
-    z-index: 1100;
-    position: absolute;
-    top: 0;
-    left: 0;
-    pointer-events: none;
-    display: block;
-}
-
-.full {
-    width: 50vw;
-    margin: auto;
-    text-align: center;
-    font-size: 1.4em;
-}
+@media (max-height: 640px) { #app { min-height: 300px; } #who { font-size: 18px; } #places { font-size: 24px; } #text { min-height: 0; } }
+/* a phone on its side */
+@media (max-height: 480px) { #app { padding-block: 12px 8px; } #tools { position: absolute; z-index: 1; top: 10px; right: var(--pad); } button { padding: 9px 11px; font-size: 14px; } #friends, #stat, #ends { display: none; } #bars { height: 34px; } footer { padding-top: 6px; } main { justify-content: flex-start; } }
+@media (prefers-reduced-motion: reduce) { #app, #num, #hello { transition: none; } }
+#friends em { font-style: normal; }
